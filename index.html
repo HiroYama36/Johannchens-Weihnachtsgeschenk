@@ -2133,7 +2133,7 @@ function startPlan(w, h, quer, dp, menue) {
   const s = Math.max(1, w / 640, Math.floor((quer ? Math.min(h / 196, w / 350) : Math.min(w / 186, h / 300)) * dp) / dp), W = Math.min(640, Math.ceil(w / s)), HH = Math.ceil(h / s);
   if (quer) {
     const unten = HH - 24, boden = unten - 14, links = Math.round(Math.max(12, W * .27 - 106)), kx = Math.round(Math.max(links + 262, W * .73));
-    return { s, W, HH, boden, unten, mann: [Math.min(W - 20, kx + 104), unten + 10], pakete: [[kx + 46, unten + 8, 15, 11, '#c22a2e', '#ffe27a'], [kx + 64, unten + 6, 11, 14, '#2f60bd', '#f7e8cf']].filter(p => p[0] + p[2] < W - 36), katze: [kx - 38, unten - 90], tanne: Math.min(W - 24, kx + 66), hoch: Math.min(112, unten - 30), mond: [kx - 16, 32], links,
+    return { s, W, HH, boden, unten, mann: [Math.min(W - 20, kx + 104), unten + 10], pakete: [[kx + 46, unten + 8, 15, 11, '#c22a2e', '#ffe27a'], [kx + 64, unten + 6, 11, 14, '#2f60bd', '#f7e8cf']].filter(p => p[0] + p[2] < W - 36), katze: [kx - 38, unten - 90], tanne: Math.min(W - 24, kx + 66), hoch: Math.min(112, unten - 30), mond: [kx - 16, h < 460 ? Math.max(32, Math.ceil(60 / s) + 14) : 32], links,
       spur: [], schatten: [[kx - 42, unten - 2, 84]], titel: [['Die Abenteuer', links - 2, 8, 16], ['von', links - 2, 38, 16], ['KRÜMEL', links + 54, 31, 24]] };
   }
   const unten = Math.round(HH - menue / s - 20), boden = unten - 18, m = W >> 1, oben = Math.max(8, Math.min(unten - 196, Math.max(Math.ceil(72 / s), Math.round((unten - 235) * .45)))), kx = m - 20;
@@ -2617,8 +2617,8 @@ function maleStart() {
   if (!ruhig.matches) for (let i = 0; i < p.W * p.HH / 760; i++) { const x = (i * 73.7 + Math.sin(uhr * .8 + i) * 9) % p.W, y = (i * 41.3 + uhr * (14 + i % 5 * 7)) % p.HH; R(c, x < 0 ? x + p.W : x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, '#fff'); }
 }
 /* Bildschirmform: hochkant, quer oder am Laptop. Bleibt das Handy trotz Drehen hochkant,
-   dreht der Knopf "Quer" das ganze Spiel um 90 Grad. */
-let breite = innerWidth, hoehe = innerHeight, gedreht = false, bereit = false;
+   dreht sich das ganze Spiel um 90 Grad: von selbst nach dem Brief, sonst mit dem Knopf "Quer". */
+let breite = innerWidth, hoehe = innerHeight, gedreht = false, gewaehlt = false, bereit = false;
 const finger1 = matchMedia('(pointer:coarse)');
 function ordnen() {
   if (!bereit) return;   /* erst wenn die Schriften geladen sind */
@@ -2675,10 +2675,10 @@ function post(auf) {
   p.setAttribute('aria-label', auf ? ['Merry Christmas', ...TEXTE.brief.text, TEXTE.brief.sohn + ' Elias', TEXTE.brief.mann + ' Fabian'].join(' ') : 'Ein versiegelter Brief: Für dich');
   w.textContent = auf ? 'Zum Abenteuer' : 'Brief öffnen'; w.focus({ preventScroll: true });
 }
-$('weiter').onclick = () => { Ton.start(); if (offen) zeige('titel'); else { Ton.spiele('baum'); post(true); } };
+$('weiter').onclick = () => { Ton.start(); if (offen) { if (!gewaehlt) gewaehlt = gedreht = true; zeige('titel'); ordnen(); } else { Ton.spiele('baum'); post(true); } };
 $('papier').onclick = () => { if (!offen) $('weiter').click(); };
 addEventListener('resize', ordnen); finger1.addEventListener?.('change', ordnen);
-$('drehen').onclick = () => { gedreht = !gedreht; ordnen(); };
+$('drehen').onclick = () => { gewaehlt = true; gedreht = !gedreht; ordnen(); };
 /* Menü auf dem Startbild */
 {
   const los = i => () => { Ton.start(); laden(i); zeige('intro'); };
@@ -2735,7 +2735,7 @@ function bildLauf(t) {
 }
 const beginn = alterStand => {
   bereit = true; ordnen();
-  if (alterStand && alterStand.nr >= 0 && !['titel', 'brief'].includes(alterStand.modus)) { laden(alterStand.nr); zeige('intro'); } else zeige('brief');
+  if (alterStand && alterStand.nr >= 0 && !['titel', 'brief'].includes(alterStand.modus)) { gewaehlt = gedreht = true; ordnen(); laden(alterStand.nr); zeige('intro'); } else zeige('brief');
   requestAnimationFrame(bildLauf);
 };
 const heiss = window.claude?.hot;
@@ -2770,7 +2770,13 @@ window.spiel = { get stand() { return { modus, nr, G, L, vorne }; }, laden, zeig
 #hilfe li{margin-bottom:10px}
 #hilfe svg{width:22px;height:22px;vertical-align:-5px}
 #hilfe p{margin:0 0 14px}
-#hilfe button{width:100%}`;
+#hilfe button{width:100%}
+.flach #hilfe{padding:10px}
+.flach #hilfe>div{width:min(100%,560px);padding:12px 18px 14px;line-height:1.15}
+.flach #hilfe h2{margin-bottom:8px}
+.flach #hilfe ol{margin-bottom:8px}
+.flach #hilfe li{margin-bottom:5px}
+.flach #hilfe p{margin-bottom:10px}`;
     document.head.append(st);
     const knopf = document.createElement('button'); knopf.id = 'alsapp'; knopf.textContent = 'App'; knopf.setAttribute('aria-label', 'Als App aufs Handy'); document.getElementById('leiste').prepend(knopf);
     const h = document.createElement('section'); h.id = 'hilfe'; h.hidden = true; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Als App aufs Handy');

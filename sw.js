@@ -1,5 +1,5 @@
 /* Merkt sich das Spiel, damit es auch ohne Internet startet. Mit Internet kommt immer die neueste Fassung. */
-const LAGER = 'kruemel-6269aca418', DATEIEN = ['./', 'app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const LAGER = 'kruemel-d328ca12cf', DATEIEN = ['./', 'app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(LAGER).then(c => c.addAll(DATEIEN))); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('kruemel-') && n !== LAGER).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
