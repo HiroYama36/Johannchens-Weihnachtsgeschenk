@@ -2148,7 +2148,7 @@ function startPlan(w, h, quer, dp, menue) {
    Acht Takte, dann von vorn: viermal wiegen, zweimal hüpfen,
    zweimal mit beiden Pfoten winken. Jedes Bild wird nur einmal gemalt.
    --------------------------------------------------------------- */
-const TANZ = { takte: 8, bilder: 8, takt: .536, lager: [], koerper: null };
+const TANZ = { takte: 8, bilder: 8, takt: .48, lager: [], koerper: null };
 
 function tanzkoerper() {
   /* Halbe Breite je Zeile, heller Bauch in der Mitte */
@@ -2242,8 +2242,26 @@ LIEDER.abend = {
   glocke: '-/.5 e7/.5',
 };
 
+/* Schlussbild: eigene Siegerfanfare, dann Joy to the World (gemeinfrei), zweistimmig */
+const HERZ = 'c6/.5 b5/.5 a5/.5 g5/.5 g5/.75 f5/.25 e5/.5', HERZ_2 = 'e5/.5 d5/.5 c5/.5 c5/.5 e5/.75 d5/.25 c5/.5';
+LIEDER.sieg = {
+  tempo: 62.5,
+  stimme: `g4/.5 g4/.25 g4/.25 c5 g4/.5 c5/.5 e5 c5/.5 e5/.5 g5/.5 e5/.5 g5/2
+    c6 b5/.75 a5/.25 g5/1.5 f5/.5 e5 d5 c5/1.5 g5/.5 a5/1.5 a5/.5 b5/1.5 b5/.5 c6/1.5 c6/.5 ${HERZ} c6/.5 ${HERZ} e5/.5
+    e5/.5 e5/.5 e5/.5 e5/.25 f5/.25 g5/1.5 f5/.25 e5/.25 d5/.5 d5/.5 d5/.5 d5/.25 e5/.25 f5/1.5 e5/.25 d5/.25
+    c5/.5 c6 a5/.5 g5/.75 f5/.25 e5/.5 f5/.5 e5 d5 c5/2 g5/.5 g5/.25 g5/.25 c6`,
+  zweite: `e4/.5 e4/.25 e4/.25 g4 e4/.5 g4/.5 c5 g4/.5 c5/.5 e5/.5 c5/.5 d5/2
+    e5 d5/.75 c5/.25 e5/1.5 d5/.5 c5 b4 g4/1.5 e5/.5 f5/1.5 f5/.5 g5/1.5 g5/.5 e5/1.5 e5/.5 ${HERZ_2} e5/.5 ${HERZ_2} c5/.5
+    c5/.5 c5/.5 c5/.5 c5/.25 d5/.25 e5/1.5 d5/.25 c5/.25 b4/.5 b4/.5 b4/.5 b4/.25 c5/.25 d5/1.5 c5/.25 b4/.25
+    g4/.5 e5/.5 f5 e5/.75 d5/.25 c5/.5 a4/.5 g4 b4 e4/2 e5/.5 e5/.25 e5/.25 e5`,
+  bass: humtata('C C C C C C G G C G C C C G C C F F G G C C C C C C C C C C C C C C G G G G C F C F C G C C C C').replace(/\S+/g, '$&/.5'),
+  glocke: '-/.5 e7/.5',
+};
+
 const Ton = {
-  an: true, ac: null, lied: null,
+  an: true, ac: null, lied: null, anfang: 0,
+  /* Zeit seit Beginn des Lieds, damit Krümel im Takt tanzt */
+  zeit(sonst) { return this.spuren && this.ac.state === 'running' ? Math.max(0, this.ac.currentTime - this.anfang) : sonst; },
   start() {
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -2272,11 +2290,11 @@ const Ton = {
   takt() {
     if (!this.lied || !this.ac || this.ac.state !== 'running') return;
     const L = LIEDER[this.lied], achtel = 30 / L.tempo, jetzt = this.ac.currentTime;
-    if (!this.spuren || this.spuren[0].t < jetzt - 1) this.spuren = [L.stimme, L.bass, L.glocke].filter(Boolean).map(s => ({ n: s.split(/\s+/), i: 0, t: jetzt + .08 }));
+    if (!this.spuren || this.spuren[0].t < jetzt - 1) { this.anfang = jetzt + .08; this.spuren = [L.stimme, L.bass, L.glocke, L.zweite].filter(Boolean).map(s => ({ n: s.split(/\s+/), i: 0, t: jetzt + .08 })); }
     this.spuren.forEach((s, k) => {
       while (s.t < jetzt + .2) {
         const [n, d = 1] = s.n[s.i].split('/');
-        if (n !== '-') this.piep(this.freq(n), d * achtel * .9, ['square', 'triangle', 'square'][k], [.05, .16, .012][k], 0, s.t);
+        if (n !== '-') this.piep(this.freq(n), d * achtel * .9, ['square', 'triangle', 'square', 'square'][k], [.05, .16, .012, .026][k], 0, s.t);
         s.t += d * achtel; s.i++;
         /* Am Ende der Melodie fangen auch Bass und Glöckchen wieder vorne an */
         if (s.i === s.n.length) { s.i = 0; if (!k) this.spuren.slice(1).forEach(b => { b.i = 0; b.t = s.t; }); }
@@ -2580,7 +2598,7 @@ function kruemelSitzt(c, kx, ky, zu) {
 function maleEnde() {
   ctx.drawImage(kulissen.ende ||= nachtbild(B, H, { boden: 152, unten: 170, mond: [250, 34], tanne: 230, hoch: 118, spur: [], schatten: [], titel: [], pakete: [], mann: [190, 176] }), 0, 0);
   for (const [x, w, h, f, b] of [[122, 20, 14, '#d6372e', '#f7c83c'], [145, 13, 19, '#2f60bd', '#f7e8cf'], [288, 22, 12, '#3c9a7c', '#d6372e']]) { R(ctx, x - 1, 173 - h, w + 2, h + 2, '#17100e'); R(ctx, x, 174 - h, w, h, f); R(ctx, x + w / 2 - 1, 174 - h, 3, h, b); R(ctx, x, 174 - h + h / 2 - 1, w, 2, b); }
-  schnee(60); freudentanz(ctx, 61, 182, uhr, ruhig.matches);
+  schnee(60); freudentanz(ctx, 61, 182, Ton.zeit(uhr), ruhig.matches);
   TEXTE.gruss.forEach((t, i) => schrift(t, 12, 10 + i * 20, '#ffe27a', 16));
 }
 /* Startbild: der ruhige Teil wird einmal gebaut, Krümel und der Schnee bewegen sich */
@@ -2644,7 +2662,7 @@ function zeige(m) {
   if (m === 'pause') satz('Pause', L.tipp + (matchMedia('(pointer:coarse)').matches ? '' : ' Laufen mit den Pfeiltasten, springen mit der Leertaste.'), '', [knopf('Weiter', () => zeige('spiel'), true), knopf('Level neu starten', los(nr)), titel]);
   if (m === 'geschafft') satz(`Level ${nr + 1} geschafft!`, L.fertig, `${zahl()} ${L.ware}, ${G.k.leben} von ${LEBEN} Leben übrig.`, [knopf('Weiter', nr < LEVEL.length - 1 ? los(nr + 1) : () => zeige('ende'), true), knopf('Noch einmal', los(nr))]);
   if (m === 'vorbei') satz('Alle Leben weg!', 'Zum Glück ist das nur ein Spiel. Einmal schütteln und weiter.', '', [knopf('Noch einmal', () => { laden(nr); start(); }, true), ...(pech > 1 && !hilfe ? [knopf('Mit zwei Extraleben', () => { hilfe = true; laden(nr); start(); })] : []), titel]);
-  if (m === 'ende') { Ton.spiele('abend'); satz(TEXTE.endeTitel, TEXTE.ende, '', [knopf('Noch mal von vorn', los(0), true), titel]); }
+  if (m === 'ende') { Ton.spiele('sieg'); satz(TEXTE.endeTitel, TEXTE.ende, '', [knopf('Noch mal von vorn', los(0), true), titel]); }
 }
 /* Der Weihnachtsbrief: erst der Umschlag, nach dem Öffnen der Brief */
 let offen = false;
