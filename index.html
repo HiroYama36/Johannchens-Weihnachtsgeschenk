@@ -2617,16 +2617,16 @@ function maleStart() {
   if (!ruhig.matches) for (let i = 0; i < p.W * p.HH / 760; i++) { const x = (i * 73.7 + Math.sin(uhr * .8 + i) * 9) % p.W, y = (i * 41.3 + uhr * (14 + i % 5 * 7)) % p.HH; R(c, x < 0 ? x + p.W : x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, '#fff'); }
 }
 /* Bildschirmform: hochkant, quer oder am Laptop. Bleibt das Handy trotz Drehen hochkant,
-   dreht sich das ganze Spiel um 90 Grad: von selbst nach dem Brief, sonst mit dem Knopf "Quer". */
-let breite = innerWidth, hoehe = innerHeight, gedreht = false, gewaehlt = false, bereit = false;
-const finger1 = matchMedia('(pointer:coarse)');
+   dreht sich das ganze Spiel um 90 Grad, nur der Brief bleibt aufrecht. Der Knopf "Hoch" stellt es zurück. */
+let breite = innerWidth, hoehe = innerHeight, gedreht = true, bereit = false;
+const finger1 = matchMedia('(pointer:coarse), (any-pointer:coarse) and (max-width:600px), (any-pointer:coarse) and (max-height:600px)');
 function ordnen() {
   if (!bereit) return;   /* erst wenn die Schriften geladen sind */
-  const e = document.documentElement, an = gedreht && finger1.matches && innerHeight > innerWidth;
+  const e = document.documentElement, an = gedreht && modus !== 'brief' && finger1.matches && innerHeight > innerWidth;
   breite = an ? innerHeight : innerWidth; hoehe = an ? innerWidth : innerHeight;
   e.style.setProperty('--b', breite + 'px'); e.style.setProperty('--h', hoehe + 'px');
   const quer = breite > hoehe; for (const [k, v] of Object.entries({ quer, hoch: !quer, flach: quer && hoehe < 460, finger: finger1.matches, dreht: an })) e.classList.toggle(k, v);
-  $('drehen').hidden = !finger1.matches || innerWidth > innerHeight; $('drehen').textContent = an ? 'Hoch' : 'Quer';
+  $('drehen').hidden = modus === 'brief' || !finger1.matches || innerWidth > innerHeight; $('drehen').textContent = an ? 'Hoch' : 'Quer';
   if (modus === 'brief') post(offen); else if (modus === 'titel') startBauen(); else tafelPassen();
 }
 /* Hochkant auf kleinen Handys: braucht die Tafel mehr Platz, rutscht sie ein Stück über das Bild */
@@ -2646,11 +2646,12 @@ function portraet(art) {
   return li;
 }
 function zeige(m) {
-  modus = m; for (const t in taste) taste[t] = false;
+  const formNeu = (m === 'brief') !== (modus === 'brief'); modus = m; for (const t in taste) taste[t] = false;
   $('brief').hidden = m !== 'brief'; $('start').hidden = m !== 'titel';
   document.body.classList.toggle('schluss', m === 'ende');
   document.body.classList.toggle('tafel', !['spiel', 'titel', 'brief'].includes(m));
   document.body.classList.toggle('spielt', m === 'spiel');
+  if (formNeu) ordnen();
   const d = $('dialog'), satz = (k, t, tipp, knoepfe) => { $('kopf').textContent = k; $('text').textContent = t; $('tipp').textContent = tipp; $('tipp').hidden = !tipp; $('knoepfe').replaceChildren(...knoepfe); d.hidden = false; tafelPassen(); knoepfe[0].focus({ preventScroll: true }); };
   $('text').hidden = m === 'gegner'; $('galerie').hidden = m !== 'gegner';
   d.className = m; d.hidden = m === 'spiel'; $('pause').hidden = m !== 'spiel';
@@ -2659,7 +2660,7 @@ function zeige(m) {
   if (m === 'titel') { d.hidden = true; Ton.spiele('baum'); startBauen(); $('los').focus({ preventScroll: true }); return; }
   if (m === 'intro') satz(`Level ${nr + 1}: ${L.name}`, L.text, '', [knopf('Weiter', () => zeige('gegner'), true)]);
   if (m === 'gegner') { $('galerie').replaceChildren(...[...new Set(L.gegner.map(g => g[0]))].map(portraet)); satz(L.riesig ? 'Vorsicht, Gegner!' : 'Vorsicht, Diebe!', '', '', [knopf("Los geht's", start, true)]); }
-  if (m === 'pause') satz('Pause', L.tipp + (matchMedia('(pointer:coarse)').matches ? '' : ' Laufen mit den Pfeiltasten, springen mit der Leertaste.'), '', [knopf('Weiter', () => zeige('spiel'), true), knopf('Level neu starten', los(nr)), titel]);
+  if (m === 'pause') satz('Pause', L.tipp + (finger1.matches ? '' : ' Laufen mit den Pfeiltasten, springen mit der Leertaste.'), '', [knopf('Weiter', () => zeige('spiel'), true), knopf('Level neu starten', los(nr)), titel]);
   if (m === 'geschafft') satz(`Level ${nr + 1} geschafft!`, L.fertig, `${zahl()} ${L.ware}, ${G.k.leben} von ${LEBEN} Leben übrig.`, [knopf('Weiter', nr < LEVEL.length - 1 ? los(nr + 1) : () => zeige('ende'), true), knopf('Noch einmal', los(nr))]);
   if (m === 'vorbei') satz('Alle Leben weg!', 'Zum Glück ist das nur ein Spiel. Einmal schütteln und weiter.', '', [knopf('Noch einmal', () => { laden(nr); start(); }, true), ...(pech > 1 && !hilfe ? [knopf('Mit zwei Extraleben', () => { hilfe = true; laden(nr); start(); })] : []), titel]);
   if (m === 'ende') { Ton.spiele('sieg'); satz(TEXTE.endeTitel, TEXTE.ende, '', [knopf('Noch mal von vorn', los(0), true), titel]); }
@@ -2675,10 +2676,10 @@ function post(auf) {
   p.setAttribute('aria-label', auf ? ['Merry Christmas', ...TEXTE.brief.text, TEXTE.brief.sohn + ' Elias', TEXTE.brief.mann + ' Fabian'].join(' ') : 'Ein versiegelter Brief: Für dich');
   w.textContent = auf ? 'Zum Abenteuer' : 'Brief öffnen'; w.focus({ preventScroll: true });
 }
-$('weiter').onclick = () => { Ton.start(); if (offen) { if (!gewaehlt) gewaehlt = gedreht = true; zeige('titel'); ordnen(); } else { Ton.spiele('baum'); post(true); } };
+$('weiter').onclick = () => { Ton.start(); if (offen) zeige('titel'); else { Ton.spiele('baum'); post(true); } };
 $('papier').onclick = () => { if (!offen) $('weiter').click(); };
 addEventListener('resize', ordnen); finger1.addEventListener?.('change', ordnen);
-$('drehen').onclick = () => { gewaehlt = true; gedreht = !gedreht; ordnen(); };
+$('drehen').onclick = () => { gedreht = !gedreht; ordnen(); };
 /* Menü auf dem Startbild */
 {
   const los = i => () => { Ton.start(); laden(i); zeige('intro'); };
@@ -2735,7 +2736,7 @@ function bildLauf(t) {
 }
 const beginn = alterStand => {
   bereit = true; ordnen();
-  if (alterStand && alterStand.nr >= 0 && !['titel', 'brief'].includes(alterStand.modus)) { gewaehlt = gedreht = true; ordnen(); laden(alterStand.nr); zeige('intro'); } else zeige('brief');
+  if (alterStand && alterStand.nr >= 0 && !['titel', 'brief'].includes(alterStand.modus)) { laden(alterStand.nr); zeige('intro'); } else zeige('brief');
   requestAnimationFrame(bildLauf);
 };
 const heiss = window.claude?.hot;
