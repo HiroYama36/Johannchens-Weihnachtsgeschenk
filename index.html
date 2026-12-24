@@ -22,7 +22,9 @@
 :root{color-scheme:light;--b:100vw;--h:100vh;--gold:#c2a05e;--tanne:#2c5a45;--nacht:#20382e;--dunkel:#17100e;--creme:#f7e8cf;--rot:#c8302b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-html{background:var(--nacht)}
+html{background:var(--nacht);overscroll-behavior:none}
+.wartet body{visibility:hidden}
+.finger .spielt{touch-action:none}
 body{margin:0;position:relative;background:var(--nacht);background-size:96px 96px;image-rendering:pixelated;color:var(--dunkel);font:22px/1.15 Schrift,monospace;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dreht body{position:fixed;left:0;top:0;width:var(--b);height:var(--h);transform-origin:0 0;transform:translateX(var(--h)) rotate(90deg)}
 [hidden]{display:none!important}
@@ -2622,10 +2624,10 @@ let breite = innerWidth, hoehe = innerHeight, gedreht = true, bereit = false;
 const finger1 = matchMedia('(pointer:coarse), (any-pointer:coarse) and (max-width:600px), (any-pointer:coarse) and (max-height:600px)');
 function ordnen() {
   if (!bereit) return;   /* erst wenn die Schriften geladen sind */
-  const e = document.documentElement, an = gedreht && modus !== 'brief' && finger1.matches && innerHeight > innerWidth;
+  const e = document.documentElement, will = gedreht && modus !== 'brief' && finger1.matches, an = will && innerHeight > innerWidth;
   breite = an ? innerHeight : innerWidth; hoehe = an ? innerWidth : innerHeight;
   e.style.setProperty('--b', breite + 'px'); e.style.setProperty('--h', hoehe + 'px');
-  const quer = breite > hoehe; for (const [k, v] of Object.entries({ quer, hoch: !quer, flach: quer && hoehe < 460, finger: finger1.matches, dreht: an })) e.classList.toggle(k, v);
+  const quer = will || breite > hoehe; for (const [k, v] of Object.entries({ quer, hoch: !quer, flach: quer && hoehe < 460, finger: finger1.matches, dreht: an })) e.classList.toggle(k, v);
   $('drehen').hidden = modus === 'brief' || !finger1.matches || innerWidth > innerHeight; $('drehen').textContent = an ? 'Hoch' : 'Quer';
   if (modus === 'brief') post(offen); else if (modus === 'titel') startBauen(); else tafelPassen();
 }
@@ -2651,7 +2653,7 @@ function zeige(m) {
   document.body.classList.toggle('schluss', m === 'ende');
   document.body.classList.toggle('tafel', !['spiel', 'titel', 'brief'].includes(m));
   document.body.classList.toggle('spielt', m === 'spiel');
-  if (formNeu) ordnen();
+  if (formNeu) { ordnen(); dispatchEvent(new CustomEvent('form', { detail: m === 'brief' ? 'portrait' : 'landscape' })); }
   const d = $('dialog'), satz = (k, t, tipp, knoepfe) => { $('kopf').textContent = k; $('text').textContent = t; $('tipp').textContent = tipp; $('tipp').hidden = !tipp; $('knoepfe').replaceChildren(...knoepfe); d.hidden = false; tafelPassen(); knoepfe[0].focus({ preventScroll: true }); };
   $('text').hidden = m === 'gegner'; $('galerie').hidden = m !== 'gegner';
   d.className = m; d.hidden = m === 'spiel'; $('pause').hidden = m !== 'spiel';
@@ -2678,7 +2680,14 @@ function post(auf) {
 }
 $('weiter').onclick = () => { Ton.start(); if (offen) zeige('titel'); else { Ton.spiele('baum'); post(true); } };
 $('papier').onclick = () => { if (!offen) $('weiter').click(); };
-addEventListener('resize', ordnen); finger1.addEventListener?.('change', ordnen);
+/* Beim Drehen melden Handys kurz falsche Größen. Solange bleibt das Bild verdeckt und das Spiel steht still. */
+let unruhe = 0, lage = innerWidth > innerHeight;
+addEventListener('resize', () => {
+  if (!finger1.matches) return ordnen();
+  const jetzt = innerWidth > innerHeight;
+  if (jetzt !== lage || innerWidth === innerHeight) { lage = jetzt; document.documentElement.classList.add('wartet'); }
+  clearTimeout(unruhe); unruhe = setTimeout(() => { unruhe = 0; ordnen(); document.documentElement.classList.remove('wartet'); }, 180);
+}); finger1.addEventListener?.('change', ordnen);
 $('drehen').onclick = () => { gedreht = !gedreht; ordnen(); };
 /* Menü auf dem Startbild */
 {
@@ -2729,7 +2738,7 @@ let alt = 0, rest = 0;
 function bildLauf(t) {
   const d = Math.min(.1, (t - alt) / 1000 || 0); alt = t; uhr += d;
   /* Kleine Schwankungen der Bildrate glätten: bei 60 Hz genau ein Schritt pro Bild */
-  if (modus === 'spiel') { rest += Math.abs(d - 1 / 60) < .003 ? 1 / 60 : d; while (rest > 1 / 60 - 1e-6 && modus === 'spiel') { schrittSpiel(); rest -= 1 / 60; } } else rest = 0;
+  if (modus === 'spiel' && !document.documentElement.classList.contains('wartet')) { rest += Math.abs(d - 1 / 60) < .003 ? 1 / 60 : d; while (rest > 1 / 60 - 1e-6 && modus === 'spiel') { schrittSpiel(); rest -= 1 / 60; } } else rest = 0;
   if (modus === 'brief') { requestAnimationFrame(bildLauf); return; }
   if (modus === 'titel') { G = null; maleStart(); } else if (modus === 'ende') { G = null; maleEnde(); } else maleSpiel();
   requestAnimationFrame(bildLauf);
@@ -2755,6 +2764,8 @@ window.spiel = { get stand() { return { modus, nr, G, L, vorne }; }, laden, zeig
   const alsApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* Als App auf Android hält das Handy das Format selbst fest: Brief aufrecht, Spiel quer. iPhones können das nicht. */
+  if (alsApp && matchMedia('(pointer:coarse)').matches) addEventListener('form', e => { try { screen.orientation.lock(e.detail).catch(() => {}); } catch {} });
   let frage = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); frage = e; });
   if (!alsApp) {
