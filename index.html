@@ -127,6 +127,18 @@ main{height:100%;display:grid;place-items:center;align-content:center;position:r
 .flach #touch #t-sprung{width:92px;height:80px}
 .flach.finger .spielt #touch{padding:8px 8px 14px}
 .flach #touch div{gap:6px}
+
+/* QR-Code zum Weitergeben, nur im Startbild */
+#qrauf{display:none}
+body:has(#start:not([hidden])) #qrauf{display:block}
+.flach body:has(#start:not([hidden])) #leiste{gap:5px}
+.flach body:has(#start:not([hidden])) #leiste button{min-width:42px;padding-left:7px;padding-right:7px;font-size:10px}
+#qr{position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:10px;background:rgba(12,18,40,.72)}
+#qr>div{display:flex;align-items:center;gap:22px;max-width:100%;max-height:100%;overflow:auto;padding:14px 18px;background:var(--creme);border:3px solid var(--dunkel);box-shadow:0 0 0 4px var(--gold),0 0 0 7px var(--dunkel)}
+.hoch #qr>div{flex-direction:column;gap:16px;padding:18px;text-align:center}
+#qrbild{flex:none;box-shadow:0 0 0 3px var(--gold)}
+#qr>div>div{max-width:300px}
+#qr button{width:100%}
 </style>
 </head>
 <body>
@@ -144,8 +156,9 @@ main{height:100%;display:grid;place-items:center;align-content:center;position:r
 <section id="start" hidden aria-label="Startbild"><canvas id="nacht" role="img" aria-label="Die Abenteuer von Krümel: Krümel sitzt mit Weihnachtsmütze im Schnee vor dem Dorf"></canvas>
   <div id="menue"><button id="los" class="haupt">Spiel starten</button><div id="kacheln"></div><p id="tasten"><kbd>←</kbd><kbd>→</kbd> laufen <kbd>Leertaste</kbd> springen</p></div>
 </section>
-<div id="leiste"><button id="drehen" aria-label="Bild ins Querformat drehen">Quer</button><button id="ton" aria-pressed="true" aria-label="Ton an oder aus">Ton</button><button id="pause" aria-label="Pause">II</button></div>
+<div id="leiste"><button id="qrauf" aria-label="QR-Code zum Weitergeben zeigen">QR</button><button id="drehen" aria-label="Bild ins Querformat drehen">Quer</button><button id="ton" aria-pressed="true" aria-label="Ton an oder aus">Ton</button><button id="pause" aria-label="Pause">II</button></div>
 <section id="brief" hidden aria-label="Weihnachtsbrief"><canvas id="papier" role="img"></canvas><button id="weiter" class="haupt"></button></section>
+<section id="qr" role="dialog" aria-label="QR-Code zum Weitergeben" hidden><div><canvas id="qrbild" role="img" aria-label="QR-Code, führt zum Spiel"></canvas><div><h2>Krümel weitergeben</h2><p>Scanne das Bild mit einem anderen Handy, dann geht das Abenteuer dort los.</p><button id="qrzu" class="haupt">Zurück</button></div></div></section>
 <script>
 /* ---------------------------------------------------------------
    FIGUREN: jedes Zeichen ist ein Pixel, die Farben stehen in PAL.
@@ -2753,6 +2766,27 @@ heiss?.snapshot?.(() => ({ nr, modus }));
 Promise.all([document.fonts.load('8px Pixel'), document.fonts.load('16px Schrift')]).catch(() => {}).then(() => heiss?.ready ? heiss.ready(beginn) : beginn(heiss?.data));
 /* Zum Testen in der Konsole */
 window.spiel = { get stand() { return { modus, nr, G, L, vorne }; }, laden, zeige, schritt: schrittSpiel, taste, druck };
+}
+</script>
+<script>
+/* ---------------------------------------------------------------
+   QR-CODE: Der Knopf "QR" im Startbild zeigt den Code zum Weitergeben.
+   Er führt zu https://hiroyama36.github.io/Johannchens-Weihnachtsgeschenk/
+   Jede Zahl ist eine Zeile mit 37 Kästchen.
+   --------------------------------------------------------------- */
+{
+  const CODE = '1fd192297f 1048224241 1744a6c35d 17462d4e5d 175520405d 1054f38741 1fd555557f 9c1c500 fee9b7c31 158d85ada4 13ccb95f4f 18287ce550 137f147edc 14053029ac 3dd3853ab fb8ffb003 952a35fd6 114532508 df48d9793 17a15fd629 b4aa07cf6 1fbe9b3024 5d0eb4ac7 15816ef461 d69201cdc 100f34b9a9 12524ed373 140583f082 1067614ffe 1bc82310 1fd107055b 105dd1d513 175ba43ff5 1753482b5a 175d318da5 105473f3c9 1fc6864c97'.split(' ').map(z => parseInt(z, 16).toString(2).padStart(37, '0'));
+  const n = CODE.length + 8, c = document.getElementById('qrbild'), z = c.getContext('2d'), tafel = document.getElementById('qr'), auf = document.getElementById('qrauf'), zu = document.getElementById('qrzu');
+  c.width = c.height = n; z.fillStyle = '#fff'; z.fillRect(0, 0, n, n); z.fillStyle = '#000';
+  CODE.forEach((r, y) => [...r].forEach((p, x) => { if (p === '1') z.fillRect(x + 4, y + 4, 1, 1); }));
+  /* So groß wie möglich, jedes Kästchen genau gleich groß */
+  const mass = v => parseFloat(document.documentElement.style.getPropertyValue(v));
+  const passen = () => { const dp = devicePixelRatio || 1, breite = mass('--b'), hoehe = mass('--h'), platz = breite > hoehe ? Math.min(hoehe - 60, breite * .5) : Math.min(breite - 90, hoehe - 270); c.style.width = c.style.height = Math.max(1, Math.floor(Math.min(platz, 420) * dp / n)) * n / dp + 'px'; };
+  const weg = () => { tafel.hidden = true; auf.focus({ preventScroll: true }); };
+  auf.onclick = () => { tafel.hidden = false; passen(); zu.focus({ preventScroll: true }); };
+  zu.onclick = weg; tafel.onclick = e => { if (e.target === tafel) weg(); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !tafel.hidden) weg(); });
+  addEventListener('resize', () => setTimeout(passen, 200));
 }
 </script>
 <script>
