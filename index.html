@@ -52,6 +52,11 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}
 #nacht{position:absolute;left:0;top:0}
 #menue{position:absolute;display:grid;gap:10px;container-type:inline-size}
 #menue .haupt{min-height:60px;font-size:17px}
+#stufen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#stufen button{min-height:44px;padding:8px 4px 11px;font-size:clamp(9px,3cqw,13px)}
+#stufen button[aria-pressed=true]{background:#ffe27a;color:var(--dunkel)}
+.flach #stufen{gap:8px}
+.flach #stufen button{min-height:40px;padding:6px 4px 9px}
 #kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 #kacheln button{display:grid;justify-items:center;align-content:space-between;gap:9px;min-height:88px;padding:13px 2px 15px;font-size:clamp(7px,2.55cqw,12px);white-space:nowrap}
 #kacheln canvas{width:calc(var(--bb)*2px);height:calc(var(--hh)*2px);margin:auto 0}
@@ -59,7 +64,8 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:2px}
 #tasten kbd{font:inherit;line-height:1;background:#fff;border:2px solid #24355f;border-bottom-width:4px;padding:3px 9px 2px}
 #tasten kbd:nth-of-type(3){margin-left:14px}
 .finger #tasten{display:none}
-.hoch #menue{left:50%;transform:translateX(-50%);width:min(var(--b) - 44px,420px);bottom:max(26px,calc(var(--h)*.05))}
+.hoch #menue{left:50%;transform:translateX(-50%);width:min(var(--b) - 44px,420px);bottom:max(18px,calc(var(--h)*.03))}
+.hoch #kacheln button{min-height:78px;padding:9px 2px 12px;gap:6px}
 .flach #menue{gap:8px}
 .flach #menue .haupt{min-height:50px;font-size:15px}
 .flach #kacheln{gap:8px}
@@ -158,7 +164,7 @@ body:has(#start:not([hidden])) #qrauf{display:block}
   </div>
 </main>
 <section id="start" hidden aria-label="Startbild"><canvas id="nacht" role="img" aria-label="Die Abenteuer von Krümel: Krümel sitzt mit Weihnachtsmütze im Schnee vor dem Dorf"></canvas>
-  <div id="menue"><button id="los" class="haupt">Spiel starten</button><div id="kacheln"></div><p id="tasten"><kbd>←</kbd><kbd>→</kbd> laufen <kbd>Leertaste</kbd> springen</p></div>
+  <div id="menue"><button id="los" class="haupt">Spiel starten</button><div id="stufen" role="group" aria-label="Schwierigkeit"></div><div id="kacheln"></div><p id="tasten"><kbd>←</kbd><kbd>→</kbd> laufen <kbd>Leertaste</kbd> springen</p></div>
 </section>
 <div id="leiste"><button id="qrauf" aria-label="QR-Code zum Weitergeben zeigen">QR</button><button id="drehen" aria-label="Bild ins Querformat drehen">Quer</button><button id="ton" aria-pressed="true" aria-label="Ton an oder aus">Ton</button><button id="pause" aria-label="Pause">II</button></div>
 <section id="brief" hidden aria-label="Weihnachtsbrief"><canvas id="papier" role="img"></canvas><button id="weiter" class="haupt"></button></section>
@@ -504,7 +510,7 @@ const GOLDHELM = [`...kkkk.kkkk`, `..kkkk...kkkk`].map(fuss => gitter(`
 ...JJJJ.JJJJ
 ${fuss}`));
 
-/* Herr Köllner: ein Faultier mit Krawatte */
+/* Herr Köllmer: ein Faultier mit Krawatte */
 const FAULTIER = gitter(`
 .....bbbbb
 ...bbbbbbbbb
@@ -697,11 +703,19 @@ const TEXTE = {
    stege:   [Art, x, Reihe, Breite] (von unten durchspringbar)
    dinge:   [Art, x, Reihe]        gegner:  [Art, von x, bis x, Reihe]
    Was hinter den Arten der stege steckt, steht für Level 1 in hof.js, für Level 2 in sommer.js, für Level 3 in ahorn.js, für Level 4 in dorf.js. */
+/* Drei Stufen: Leben, Tempo der Gegner, Schonzeit nach einem Treffer, geklaute Sachen und Ziel je Level.
+   Bei Mittel gilt das Ziel, das im Level steht. */
+const STUFEN = [
+  { name: 'Leicht', leben: 9, tempo: .75, schutz: 110, klau: 1, ziel: [20, 16, 20, 14], text: 'Du hast neun Leben pro Level, zwei mehr als jede andere Katze.' },
+  { name: 'Mittel', leben: 7, tempo: 1, schutz: 80, klau: 2, text: 'Du hast sieben Leben pro Level, so wie jede Katze.' },
+  { name: 'Schwer', leben: 5, tempo: 1.12, schutz: 80, klau: 2, ziel: [31, 27, 30, 21], text: 'Du hast nur fünf Leben pro Level. Jetzt zeig, was in Krümel steckt!' },
+];
+
 const LEVEL = [
   {
     name: 'Frühstück im Garten', welt: 'garten', breite: 150, pflaster: 102, brauch: 28, zaehler: 'fisch', ware: 'Futter',
-    text: 'Ein sonniger Wintermorgen im Dorf. Krümels Napf ist leer, aber in Hof und Garten riecht es nach Fisch. Leider riechen das auch die anderen: Findus, Miezer und Baby Elias. Und ganz hinten an der Scheune steht der größte Kuchen der Welt!\n\nDu hast sieben Leben pro Level, so wie jede Katze.',
-    tipp: 'Sammle 28 Stück Futter und lauf zum riesigen Kuchen. Wer dich berührt, klaut dir etwas. Hüpf auf den Dieb, dann bekommst du es zurück. Und spring über die Pfützen, Krümel hasst Wasser!',
+    text: 'Ein sonniger Wintermorgen im Dorf. Krümels Napf ist leer, aber in Hof und Garten riecht es nach Fisch. Leider riechen das auch die anderen: Findus, Miezer und Baby Elias. Und ganz hinten an der Scheune steht der größte Kuchen der Welt!',
+    tipp: 'Sammle {n} Stück Futter und lauf zum riesigen Kuchen. Wer dich berührt, klaut dir etwas. Hüpf auf den Dieb, dann bekommst du es zurück. Und spring über die Pfützen, Krümel hasst Wasser!',
     fertig: 'Den ganzen Kuchen verputzt! Der Bauch ist voll, die Augen fallen zu. Und wovon träumt eine satte Katze mitten im Winter? Genau: vom Sommer.',
     loecher: [[29, 2], [67, 2], [137, 2]],
     bloecke: [[98, 8, 4]],
@@ -715,7 +729,7 @@ const LEVEL = [
   {
     name: 'Ein Sommertraum im Hof', welt: 'sommer', breite: 156, brauch: 24, zaehler: 'ball', ware: 'Spielzeug',
     text: 'Mit vollem Bauch schläft Krümel ein und träumt vom Sommer: Vor dem Tor blüht alles, in den Beeten wächst das Gemüse, und überall liegt Spielzeug herum. Bälle, Wolle, Federn, sogar eine Maus! Aber Oma Margarete will den Hof sauber haben, das Huhn pickt alles auf, und oben kreist der Milan. Und ganz am Ende wartet das beste Spielzeug von allen: ein Flederwisch!',
-    tipp: 'Sammle 24 Spielsachen und schnapp dir den riesigen Flederwisch vor der Scheune. Die Bälle hüpfen, die Mäuse laufen weg.',
+    tipp: 'Sammle {n} Spielsachen und schnapp dir den riesigen Flederwisch vor der Scheune. Die Bälle hüpfen, die Mäuse laufen weg.',
     fertig: 'Ausgetobt und aufgewacht! Draußen schneit es, denn heute ist Heiligabend. Aber Moment mal: Wo sind die Geschenke?',
     loecher: [[28, 2], [97, 2], [115, 2], [146, 2]],
     bloecke: [[72, 8, 2]],
@@ -734,7 +748,7 @@ const LEVEL = [
   {
     name: 'Wo sind die Geschenke?', welt: 'abend', breite: 168, brauch: 30, zaehler: 'paket_rot', ware: 'Geschenke',
     text: 'Heiligabend in Wülfershausen. Der riesige Weihnachtsbaum leuchtet schon, aber darunter ist alles leer! Die Geschenke sind im Ahornweg verloren gegangen. Krümel muss sie finden, bevor die Bescherung beginnt. Aber Lecki will auch welche haben, eine Sackkarre saust herum, und der Waran 501 rollt alles platt!',
-    tipp: 'Sammle 30 Geschenke und bring sie zum riesigen Weihnachtsbaum am Ende vom Ahornweg. Hüpf auf Lecki, die Sackkarre und den Waran 501, dann bekommst du geklaute Geschenke zurück.',
+    tipp: 'Sammle {n} Geschenke und bring sie zum riesigen Weihnachtsbaum am Ende vom Ahornweg. Hüpf auf Lecki, die Sackkarre und den Waran 501, dann bekommst du geklaute Geschenke zurück.',
     fertig: 'Alle Geschenke liegen wieder unterm Baum. Jetzt könnte es so gemütlich sein. Aber was ist das für ein Lärm im Dorf?',
     loecher: [[20, 2], [53, 2], [89, 2], [144, 2]],
     bloecke: [],
@@ -749,7 +763,7 @@ const LEVEL = [
   {
     name: 'Ruhe im Dorf!', welt: 'winter', breite: 176, brauch: 20, zaehler: 'herz', ware: 'Touristen', riesig: true,
     text: 'Heiligabend in Wülfershausen, es schneit. Johanna will es sich in ihrem neuen Haus gemütlich machen. Aber draußen trampeln lauter Touristen vorbei, alle auf dem Weg zum Schokoladenhof. Sie schnattern, knipsen und gucken in jedes Fenster. Jetzt reicht es Krümel! Sie wird groß, richtig groß, und räumt auf. Denn Johanna soll in Ruhe wohnen können.',
-    tipp: 'Verputze 20 Touristen und lauf zu Johannas neuem Haus, dem gelben mit dem Erker. Weich den Pralinen von Herrn Goldhelm, dem Architekten mit dem Lineal und Herrn Köllner aus.',
+    tipp: 'Verputze {n} Touristen und lauf zu Johannas neuem Haus, dem gelben mit dem Erker. Weich den Pralinen von Herrn Goldhelm, dem Architekten mit dem Lineal und Herrn Köllmer aus.',
     fertig: 'Rülps. Endlich Ruhe! Jetzt kann Johanna in ihrem neuen Haus Weihnachten feiern.',
     loecher: [[64, 2], [107, 2], [152, 2]],
     bloecke: [],
@@ -764,7 +778,7 @@ const LEVEL = [
 const NAMEN = {
   huhn: 'Huhn', baby: 'Baby Elias', kater: 'Lecki', miezer: 'Miezer', hund: 'Findus', oma: 'Oma Margarete', milan: 'Milan',
   karre: 'Sackkarre', waran: 'Waran 501',
-  goldhelm: 'Herr Goldhelm', architekt: 'Architekt', faultier: 'Herr Köllner',
+  goldhelm: 'Herr Goldhelm', architekt: 'Architekt', faultier: 'Herr Köllmer',
 };
 
 /* Was dasteht, wenn dich jemand erwischt (höchstens 36 Zeichen) */
@@ -772,7 +786,7 @@ const MELDUNG = {
   huhn: 'Das Huhn klaut dir was!', baby: 'Elias klaut dir was!', kater: 'Lecki klaut dir was!', miezer: 'Miezer klaut dir was!', hund: 'Findus klaut dir was!',
   oma: 'Oma Margarete räumt dir was weg!', milan: 'Der Milan klaut dir was!',
   karre: 'Die Sackkarre fährt was weg!', waran: 'Der Waran 501 lädt was auf!',
-  goldhelm: 'Schokolade ist nix für Katzen!', architekt: 'Der Architekt hat andere Pläne!', faultier: 'Herr Köllner: Morgen wieder...',
+  goldhelm: 'Schokolade ist nix für Katzen!', architekt: 'Der Architekt hat andere Pläne!', faultier: 'Herr Köllmer: Morgen wieder...',
 };
 </script>
 <script>
@@ -2150,7 +2164,7 @@ function nachtbild(W, HH, plan) {
 }
 /* Wo steht was? w und h in Bildschirmpunkten, menue ist der Platz für die Knöpfe unten */
 function startPlan(w, h, quer, dp, menue) {
-  const s = Math.max(1, w / 640, Math.floor((quer ? Math.min(h / 196, w / 350) : Math.min(w / 186, h / 300)) * dp) / dp), W = Math.min(640, Math.ceil(w / s)), HH = Math.ceil(h / s);
+  const s = Math.max(1, w / 640, Math.floor((quer ? Math.min(h / 196, w / 350) : Math.min(w / 186, h / 300, (h - menue - 50) / 217)) * dp) / dp), W = Math.min(640, Math.ceil(w / s)), HH = Math.ceil(h / s);
   if (quer) {
     const unten = HH - 24, boden = unten - 14, links = Math.round(Math.max(12, W * .27 - 106)), kx = Math.round(Math.max(links + 262, W * .73));
     return { s, W, HH, boden, unten, mann: [Math.min(W - 20, kx + 104), unten + 10], pakete: [[kx + 46, unten + 8, 15, 11, '#c22a2e', '#ffe27a'], [kx + 64, unten + 6, 11, 14, '#2f60bd', '#f7e8cf']].filter(p => p[0] + p[2] < W - 36), katze: [kx - 38, unten - 90], tanne: Math.min(W - 24, kx + 66), hoch: Math.min(112, unten - 30), mond: [kx - 16, h < 460 ? Math.max(32, Math.ceil(60 / s) + 14) : 32], links,
@@ -2345,8 +2359,8 @@ const $ = id => document.getElementById(id), ctx = $('bild').getContext('2d', { 
 ctx.imageSmoothingEnabled = false;
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
 /* Leben je Level. Wer zweimal scheitert, kann sich helfen lassen. */
-const HERZEN = [7, 7, 7, 7], HILFE = 9;
-let LEBEN = 6, pech = 0, hilfe = false;
+let stufe = 1; try { const s = localStorage.getItem('kruemel-stufe'); if (s in STUFEN) stufe = +s; } catch {}
+let LEBEN = 7, pech = 0, hilfe = false;
 let modus = 'titel', nr = 0, L, G, kulisse, vorne, uhr = 0, haupt = null;
 const taste = { links: false, rechts: false, sprung: false }, kulissen = {};
 
@@ -2359,7 +2373,8 @@ const male = (s, x, y, links, g = 1) => ctx.drawImage(links ? s.l : s.r, Math.ro
 /* ---------- Level aufbauen ---------- */
 function laden(i) {
   if (i !== nr) { pech = 0; hilfe = false; }
-  nr = i; L = LEVEL[i]; LEBEN = hilfe ? HILFE : HERZEN[i];
+  const S = STUFEN[stufe], brauch = S.ziel ? S.ziel[i] : LEVEL[i].brauch;
+  nr = i; L = { ...LEVEL[i], brauch, tipp: LEVEL[i].tipp.replace('{n}', brauch) }; LEBEN = S.leben + (hilfe ? 2 : 0);
   kulisse = kulissen[L.welt] ||= hintergrund(L.welt);
   vorne = buehne(L);
   const w = L.breite, feld = new Uint8Array(w * 12);
@@ -2368,7 +2383,7 @@ function laden(i) {
   for (const [, x, r, b] of L.stege) for (let k = 0; k < b; k++) if (!feld[r * w + x + k]) feld[r * w + x + k] = 2;
   const riesig = !!L.riesig;
   G = {
-    feld, riesig, kam: 0, vor: 22, t: 0, start: 1, hart: hilfe ? 1 : [1.3, 1.2, 1.1, 1.7][i], schock: 0, hat: [], funken: [], rufe: [], tropfen: [], gewonnen: 0, hinweis: 0,
+    feld, riesig, kam: 0, vor: 22, t: 0, start: 1, hart: Math.min(hilfe ? 1 : 9, [1.3, 1.2, 1.1, 1.7][i] * S.tempo), schock: 0, hat: [], funken: [], rufe: [], tropfen: [], gewonnen: 0, hinweis: 0,
     k: { x: 3 * K, y: 160 - (riesig ? 20 : 13), b: riesig ? 22 : 15, h: riesig ? 20 : 13, vx: 0, vy: 0, boden: true, links: false, luft: 0, puffer: 0, schutz: 0, maul: 0, weg: 0, leben: LEBEN, halt: 3 * K },
     dinge: (L.dinge || []).map(([art, x, r], n) => ({ art, x: x * K + 8, y: r * K + 9, hx: x * K + 8, hy: r * K + 9, da: true, t: 0, t2: n * 9, vx: .5 })),
     gegner: L.gegner.map(([art, a, b, r = BODEN], n) => {
@@ -2458,9 +2473,9 @@ function lebenWeg(k) { k.leben--; if (k.leben <= 0) { pech++; Ton.spiele(null); 
 
 function erwischt(k, g) {
   if (k.schutz || k.weg || G.gewonnen || G.start) return;
-  k.schutz = 80; k.vy = -3; k.vx = (g.x + (g.w || 4) / 2 > k.x + k.b / 2 ? -1 : 1) * 3; k.boden = false; Ton.effekt('klau');
+  k.schutz = STUFEN[stufe].schutz; k.vy = -3; k.vx = (g.x + (g.w || 4) / 2 > k.x + k.b / 2 ? -1 : 1) * 3; k.boden = false; Ton.effekt('klau');
   if (!ruhig.matches) G.schock = 5;
-  const weg = G.hat.splice(-2);
+  const weg = G.hat.splice(-STUFEN[stufe].klau);
   lebenWeg(k); if (modus !== 'spiel') return;
   if (!weg.length) { ruf('Autsch!', k.x, k.y - 14, '#ff9a8a'); return; }
   weg.forEach(d => { d.t = 260; });
@@ -2511,7 +2526,7 @@ function gegnerSchritt(k) {
       if (wirft && (takt === 0 || takt === 16)) G.tropfen.push({ art: 'praline', von: g.art, x: gm + g.r * 9, y: g.y + 9, vx: g.r * (1.6 + takt * .014), vy: -2.6, g: .055 });
     } else {
       let v = { huhn: .45, baby: .5, kater: .75, miezer: .75, hund: .85, oma: .55, architekt: .6, faultier: .35, karre: .65, waran: .5 }[g.art];
-      /* Herr Köllner spaziert nur gemütlich herum */
+      /* Herr Köllmer spaziert nur gemütlich herum */
       if (g.art === 'faultier' && nah < 150 && g.t % 420 === 0) ruf('Gähn...', gm - 26, g.y - 14, '#ffe27a');
       if (g.art === 'hund' && nah < 78 && dort && Math.abs(k.y + k.h - 160) < 40 && !k.schutz) { v = 1.3; if (nah > 6) g.r = Math.sign(ab); }
       /* Oma Margarete kommt mit dem Besen hinterher, aber nicht so schnell wie Findus */
@@ -2678,10 +2693,10 @@ function zeige(m) {
   const los = i => () => { laden(i); zeige('intro'); }, start = () => { Ton.spiele(L.welt); zeige('spiel'); }, titel = knopf('Zum Titel', () => zeige('titel'));
   if (m === 'brief') { d.hidden = true; $('pause').hidden = true; post(false); return; }
   if (m === 'titel') { d.hidden = true; Ton.spiele('baum'); startBauen(); $('los').focus({ preventScroll: true }); return; }
-  if (m === 'intro') satz(`Level ${nr + 1}: ${L.name}`, L.text, '', [knopf('Weiter', () => zeige('gegner'), true)]);
+  if (m === 'intro') satz(`Level ${nr + 1}: ${L.name}`, L.text + (nr ? '' : '\n\n' + STUFEN[stufe].text), '', [knopf('Weiter', () => zeige('gegner'), true)]);
   if (m === 'gegner') { $('galerie').replaceChildren(...[...new Set(L.gegner.map(g => g[0]))].map(portraet)); satz(L.riesig ? 'Vorsicht, Gegner!' : 'Vorsicht, Diebe!', '', '', [knopf("Los geht's", start, true)]); }
   if (m === 'pause') satz('Pause', L.tipp + (finger1.matches ? '' : ' Laufen mit den Pfeiltasten, springen mit der Leertaste.'), '', [knopf('Weiter', () => zeige('spiel'), true), knopf('Level neu starten', los(nr)), titel]);
-  if (m === 'geschafft') satz(`Level ${nr + 1} geschafft!`, L.fertig, `${zahl()} ${L.ware}, ${G.k.leben} von ${LEBEN} Leben übrig.`, [knopf('Weiter', nr < LEVEL.length - 1 ? los(nr + 1) : () => zeige('ende'), true), knopf('Noch einmal', los(nr))]);
+  if (m === 'geschafft') satz(`Level ${nr + 1} geschafft!`, L.fertig, `${zahl()} ${L.ware}, ${G.k.leben} von ${LEBEN} Leben übrig. Stufe: ${STUFEN[stufe].name}.`, [knopf('Weiter', nr < LEVEL.length - 1 ? los(nr + 1) : () => zeige('ende'), true), knopf('Noch einmal', los(nr))]);
   if (m === 'vorbei') satz('Alle Leben weg!', 'Zum Glück ist das nur ein Spiel. Einmal schütteln und weiter.', '', [knopf('Noch einmal', () => { laden(nr); start(); }, true), ...(pech > 1 && !hilfe ? [knopf('Mit zwei Extraleben', () => { hilfe = true; laden(nr); start(); })] : []), titel]);
   if (m === 'ende') { Ton.spiele('sieg'); satz(TEXTE.endeTitel, TEXTE.ende, '', [knopf('Noch mal von vorn', los(0), true), titel]); }
 }
@@ -2712,6 +2727,8 @@ $('drehen').onclick = () => { gedreht = !gedreht; ordnen(); };
 {
   const los = i => () => { Ton.start(); laden(i); zeige('intro'); };
   $('los').onclick = los(0);
+  const waehlen = i => { stufe = i; pech = 0; hilfe = false; [...$('stufen').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); try { localStorage.setItem('kruemel-stufe', i); } catch {} };
+  $('stufen').replaceChildren(...STUFEN.map((s, i) => { const b = document.createElement('button'); b.textContent = s.name; b.onclick = () => { Ton.start(); waehlen(i); Ton.effekt('hole'); }; return b; })); waehlen(stufe);
   $('kacheln').replaceChildren(...[['Level 2', SPR.wolle, los(1)], ['Level 3', SPR.paket_rot, los(2)], ['Level 4', SYMBOL.haus, los(3)], ['Brief', SYMBOL.brief, () => { Ton.start(); zeige('brief'); post(true); }]].map(([t, s, tun]) => {
     const b = document.createElement('button'), c = leinwand(s.w, s.h); c.getContext('2d').drawImage(s.r, 0, 0); c.style.setProperty('--bb', s.w); c.style.setProperty('--hh', s.h); b.append(c, t); b.onclick = tun; return b;
   }));
