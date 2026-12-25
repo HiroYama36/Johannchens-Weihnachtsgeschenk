@@ -2813,7 +2813,11 @@ window.spiel = { get stand() { return { modus, nr, G, L, vorne }; }, laden, zeig
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   /* Als App auf Android hält das Handy das Format selbst fest: Brief aufrecht, Spiel quer. iPhones können das nicht. */
-  if (alsApp && matchMedia('(pointer:coarse)').matches) addEventListener('form', e => { try { screen.orientation.lock(e.detail).catch(() => {}); } catch {} });
+  if (alsApp && matchMedia('(pointer:coarse)').matches) {
+    const halten = form => { try { screen.orientation.lock(form).catch(() => {}); } catch {} };
+    addEventListener('form', e => halten(e.detail));
+    if (!document.getElementById('brief').hidden) halten('portrait');   /* der Brief kann schon offen sein */
+  }
   let frage = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); frage = e; });
   if (!alsApp) {
