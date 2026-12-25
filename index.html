@@ -704,11 +704,11 @@ const TEXTE = {
    dinge:   [Art, x, Reihe]        gegner:  [Art, von x, bis x, Reihe]
    Was hinter den Arten der stege steckt, steht für Level 1 in hof.js, für Level 2 in sommer.js, für Level 3 in ahorn.js, für Level 4 in dorf.js. */
 /* Drei Stufen: Leben, Tempo der Gegner, Schonzeit nach einem Treffer, geklaute Sachen und Ziel je Level.
-   Bei Mittel gilt das Ziel, das im Level steht. */
+   Schwer ist das Spiel, wie es ursprünglich war. Dort gilt das Ziel, das im Level steht. */
 const STUFEN = [
   { name: 'Leicht', leben: 9, tempo: .75, schutz: 110, klau: 1, ziel: [20, 16, 20, 14], text: 'Du hast neun Leben pro Level, zwei mehr als jede andere Katze.' },
-  { name: 'Mittel', leben: 7, tempo: 1, schutz: 80, klau: 2, text: 'Du hast sieben Leben pro Level, so wie jede Katze.' },
-  { name: 'Schwer', leben: 5, tempo: 1.12, schutz: 80, klau: 2, ziel: [31, 27, 30, 21], text: 'Du hast nur fünf Leben pro Level. Jetzt zeig, was in Krümel steckt!' },
+  { name: 'Mittel', leben: 8, tempo: .88, schutz: 95, klau: 2, ziel: [24, 20, 25, 17], text: 'Du hast acht Leben pro Level, eins mehr als jede andere Katze.' },
+  { name: 'Schwer', leben: 7, tempo: 1, schutz: 80, klau: 2, text: 'Du hast sieben Leben pro Level, so wie jede Katze.' },
 ];
 
 const LEVEL = [
