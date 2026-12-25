@@ -125,18 +125,24 @@ main{height:100%;display:grid;place-items:center;align-content:center;position:r
 
 /* Tasten für die Daumen */
 #touch{display:none}
-.finger .spielt #touch{display:flex;justify-content:space-between;align-items:end;position:absolute;left:0;right:0;bottom:0;padding:14px 14px 20px;pointer-events:none}
+.finger .spielt #touch{display:flex;justify-content:end;align-items:end;position:absolute;left:0;right:0;bottom:0;padding:14px 14px 20px;pointer-events:none}
 .finger.hoch .spielt #touch{bottom:calc(var(--h)*.11)}
 #touch button{pointer-events:auto;position:relative;width:76px;height:76px;padding:0;color:var(--dunkel);background:var(--creme);touch-action:none;display:grid;place-items:center}
 #touch button::after{content:"";position:absolute;inset:-16px -5px}
 #touch button.an{background:var(--rot);color:#fff}
 #touch svg{width:44px;height:44px;fill:currentColor;pointer-events:none}
 #touch #t-sprung{width:104px;height:88px}
-#touch div{display:flex;gap:10px}
-.flach #touch button{width:64px;height:72px;opacity:.86}
+.flach #touch button{opacity:.86}
 .flach #touch #t-sprung{width:92px;height:80px}
 .flach.finger .spielt #touch{padding:8px 8px 14px}
-.flach #touch div{gap:6px}
+/* Joystick: die ganze linke Hälfte nimmt den Daumen an, der Ring springt dorthin */
+#stick{display:none}
+.finger .spielt #stick{display:block;position:absolute;left:0;top:0;width:50%;height:100%}
+#stick canvas{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+#stickring{width:102px;height:102px;margin:-51px 0 0 -51px;opacity:.6}
+#stickknopf{width:54px;height:54px;margin:-27px 0 0 -27px;opacity:.85}
+#stick.an #stickring{opacity:.5}
+#stick.an #stickknopf{opacity:.8}
 
 /* QR-Code zum Weitergeben, nur im Startbild */
 #qrauf{display:none}
@@ -158,8 +164,8 @@ body:has(#start:not([hidden])) #qrauf{display:block}
     <canvas id="bild" width="320" height="192" role="img" aria-label="Spielfeld: Die Abenteuer von Krümel"></canvas>
     <section id="dialog" aria-live="polite" hidden><h2 id="kopf"></h2><p id="text"></p><ul id="galerie" hidden></ul><p id="tipp"></p><div id="knoepfe"></div></section>
   </div>
+  <div id="stick" aria-hidden="true"><canvas id="stickring" width="34" height="34"></canvas><canvas id="stickknopf" width="18" height="18"></canvas></div>
   <div id="touch">
-    <div><button id="t-links" aria-label="Nach links"><svg viewBox="0 0 11 11"><path d="M7 1h2v9H7V9H6V8H5V7H4V6H3V5h1V4h1V3h1V2h1z"/></svg></button><button id="t-rechts" aria-label="Nach rechts"><svg viewBox="0 0 11 11"><path d="M4 1H2v9h2V9h1V8h1V7h1V6h1V5H7V4H6V3H5V2H4z"/></svg></button></div>
     <div><button id="t-sprung" aria-label="Springen"><svg viewBox="0 0 13 12"><path d="M4 0h2v4H4zM7 0h2v4H7zM1 3h2v3H1zM10 3h2v3h-2zM4 6h5v1h1v1h1v3H9v-1H4v1H2V8h1V7h1z"/></svg></button></div>
   </div>
 </main>
@@ -2695,7 +2701,7 @@ function zeige(m) {
   if (m === 'titel') { d.hidden = true; Ton.spiele('baum'); startBauen(); $('los').focus({ preventScroll: true }); return; }
   if (m === 'intro') satz(`Level ${nr + 1}: ${L.name}`, L.text + (nr ? '' : '\n\n' + STUFEN[stufe].text), '', [knopf('Weiter', () => zeige('gegner'), true)]);
   if (m === 'gegner') { $('galerie').replaceChildren(...[...new Set(L.gegner.map(g => g[0]))].map(portraet)); satz(L.riesig ? 'Vorsicht, Gegner!' : 'Vorsicht, Diebe!', '', '', [knopf("Los geht's", start, true)]); }
-  if (m === 'pause') satz('Pause', L.tipp + (finger1.matches ? '' : ' Laufen mit den Pfeiltasten, springen mit der Leertaste.'), '', [knopf('Weiter', () => zeige('spiel'), true), knopf('Level neu starten', los(nr)), titel]);
+  if (m === 'pause') satz('Pause', L.tipp + (finger1.matches ? ' Links schieben: laufen. Pfote: springen.' : ' Laufen mit den Pfeiltasten, springen mit der Leertaste.'), '', [knopf('Weiter', () => zeige('spiel'), true), knopf('Level neu starten', los(nr)), titel]);
   if (m === 'geschafft') satz(`Level ${nr + 1} geschafft!`, L.fertig, `${zahl()} ${L.ware}, ${G.k.leben} von ${LEBEN} Leben übrig. Stufe: ${STUFEN[stufe].name}.`, [knopf('Weiter', nr < LEVEL.length - 1 ? los(nr + 1) : () => zeige('ende'), true), knopf('Noch einmal', los(nr))]);
   if (m === 'vorbei') satz('Alle Leben weg!', 'Zum Glück ist das nur ein Spiel. Einmal schütteln und weiter.', '', [knopf('Noch einmal', () => { laden(nr); start(); }, true), ...(pech > 1 && !hilfe ? [knopf('Mit zwei Extraleben', () => { hilfe = true; laden(nr); start(); })] : []), titel]);
   if (m === 'ende') { Ton.spiele('sieg'); satz(TEXTE.endeTitel, TEXTE.ende, '', [knopf('Noch mal von vorn', los(0), true), titel]); }
@@ -2744,16 +2750,37 @@ addEventListener('keydown', e => {
   if (modus === 'spiel' && plan[e.code]) { e.preventDefault(); if (!e.repeat) druck(plan[e.code], true); }
 });
 addEventListener('keyup', e => { if (plan[e.code]) { if (modus === 'spiel') e.preventDefault(); druck(plan[e.code], false); } });
-const finger = {}, andere = s => finger[s];
-for (const t of ['links', 'rechts', 'sprung']) {
-  const b = $('t-' + t), an = v => e => { e.preventDefault(); finger[t] = v; if (v) { try { b.setPointerCapture(e.pointerId); } catch {} } b.classList.toggle('an', v); druck(t, v); };
-  /* Daumen darf von links nach rechts rutschen, ohne abzusetzen */
-  if (t !== 'sprung') b.onpointermove = e => {
-    if (!b.hasPointerCapture(e.pointerId)) return;
-    const l = $('t-links').getBoundingClientRect(), r = $('t-rechts').getBoundingClientRect(), links = document.documentElement.classList.contains('dreht') ? e.clientY < (l.bottom + r.top) / 2 : e.clientX < (l.right + r.left) / 2;
-    if (taste.links !== links || taste.rechts === links) { druck('links', links); druck('rechts', !links); $('t-links').classList.toggle('an', links); $('t-rechts').classList.toggle('an', !links); }
+{
+  const b = $('t-sprung'), an = v => e => { e.preventDefault(); if (v) { try { b.setPointerCapture(e.pointerId); } catch {} } b.classList.toggle('an', v); druck('sprung', v); };
+  b.onpointerdown = an(true); b.onpointerup = b.onpointercancel = b.onlostpointercapture = an(false); b.oncontextmenu = e => e.preventDefault();
+}
+/* Joystick: Er erscheint dort, wo der linke Daumen aufsetzt, und zieht mit, wenn der Daumen weiter rutscht */
+{
+  const feld = $('stick'), ring = $('stickring'), kn = $('stickknopf'), WEIT = 24, AB = 7;
+  let id = null, mx = 0, my = 0;
+  const scheibe = (c, r, f) => { const m = c.canvas.width / 2; for (let y = 0; y < m * 2; y++) for (let x = 0; x < m * 2; x++) if (Math.hypot(x + .5 - m, y + .5 - m) < r) R(c, x, y, 1, 1, f); };
+  { const c = ring.getContext('2d'); scheibe(c, 17, '#17100e'); scheibe(c, 16, '#c2a05e'); scheibe(c, 14, '#17100e'); scheibe(c, 13, '#2c5a45'); for (let i = 0; i < 4; i++) { R(c, 5 + i, 17 - i - 1, 1, i * 2 + 2, '#f7e8cf'); R(c, 28 - i, 17 - i - 1, 1, i * 2 + 2, '#f7e8cf'); } }
+  const kopf = rot => { const c = kn.getContext('2d'); scheibe(c, 9, '#17100e'); scheibe(c, 8, rot ? '#8f1f24' : '#c2a05e'); c.save(); c.translate(0, -1); scheibe(c, 7, rot ? '#c8302b' : '#f7e8cf'); c.restore(); R(c, 5, 4, 3, 2, rot ? '#ff8f86' : '#ffffff'); };
+  const setzen = (e, x, y) => { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; };
+  /* Ruheplatz unten links, damit man sieht, dass es ihn gibt */
+  const platz = () => { const w = feld.offsetWidth, h = feld.offsetHeight; return document.documentElement.classList.contains('hoch') ? [Math.max(66, w * .42), h - Math.max(70, h * .11 + 56)] : [66, h - 66]; };
+  const ruhe = () => { id = null; feld.classList.remove('an'); kopf(false); [mx, my] = platz(); setzen(ring, mx, my); setzen(kn, mx, my); druck('links', false); druck('rechts', false); };
+  const punkt = e => { const r = feld.getBoundingClientRect(); return document.documentElement.classList.contains('dreht') ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top]; };
+  const ziehen = (x, y) => {
+    mx = Math.max(x - WEIT, Math.min(x + WEIT, mx)); my = Math.max(y - WEIT, Math.min(y + WEIT, my));
+    setzen(ring, mx, my); setzen(kn, x, y);
+    const links = x < mx - AB, rechts = x > mx + AB; if (taste.links !== links) druck('links', links); if (taste.rechts !== rechts) druck('rechts', rechts);
   };
-  b.onpointerdown = an(true); b.onpointerup = b.onpointercancel = b.onlostpointercapture = t === 'sprung' ? an(false) : e => { an(false)(e); for (const s of ['links', 'rechts']) if (s !== t && !andere(s)) { druck(s, false); $('t-' + s).classList.remove('an'); } }; b.oncontextmenu = e => e.preventDefault();
+  feld.onpointerdown = e => {
+    e.preventDefault(); if (id !== null && feld.hasPointerCapture(id)) return;
+    id = e.pointerId; try { feld.setPointerCapture(id); } catch {}
+    const [x, y] = punkt(e), [px, py] = platz(); if (Math.hypot(x - px, y - py) < 50) [mx, my] = [px, py]; else [mx, my] = [Math.max(32, x), y];
+    feld.classList.add('an'); kopf(true); ziehen(x, y);
+  };
+  feld.onpointermove = e => { if (e.pointerId === id) ziehen(...punkt(e)); };
+  feld.onpointerup = feld.onpointercancel = feld.onlostpointercapture = e => { if (e.pointerId === id) ruhe(); };
+  feld.oncontextmenu = e => e.preventDefault();
+  new ResizeObserver(() => { if (feld.offsetWidth) ruhe(); }).observe(feld);
 }
 function tonKnopf() { Ton.start(); Ton.schalten(); $('ton').textContent = Ton.an ? 'Ton' : 'Aus'; $('ton').setAttribute('aria-pressed', Ton.an); }
 $('ton').onclick = () => { tonKnopf(); $('ton').blur(); };
